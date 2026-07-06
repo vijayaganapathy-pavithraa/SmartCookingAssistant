@@ -1,0 +1,161 @@
+openapi: 3.0.3
+info:
+  title: Smart Cooking Assistant API
+  description: REST API contracts for recipe understanding, active recipe state, and ingredient recognition.
+  version: 1.0.0
+paths:
+  /api/config:
+    get:
+      summary: Retrieve server configuration state
+      responses:
+        '200':
+          description: Configuration retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  has_gemini:
+                    type: boolean
+                  message:
+                    type: string
+  /api/samples:
+    get:
+      summary: Retrieve preloaded sample recipes
+      responses:
+        '200':
+          description: List of sample recipes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recipe'
+  /api/active-recipe:
+    get:
+      summary: Retrieve the currently loaded recipe
+      responses:
+        '200':
+          description: Active recipe data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+    post:
+      summary: Update the active recipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Recipe'
+      responses:
+        '200':
+          description: Active recipe successfully updated
+  /api/upload-recipe:
+    post:
+      summary: Upload a recipe file or raw text to parse
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+          application/json:
+            schema:
+              type: object
+              properties:
+                recipe_text:
+                  type: string
+      responses:
+        '200':
+          description: Recipe parsed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  recipe:
+                    $ref: '#/components/schemas/Recipe'
+  /api/detect-ingredient:
+    post:
+      summary: Scan an ingredient from base64 snapshot or filename hint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  description: Base64-encoded image data
+                filename:
+                  type: string
+                  description: Optional filename to extract hints
+                simulated_hint:
+                  type: string
+                  description: Optional simulation key for ingredient
+      responses:
+        '200':
+          description: Ingredient classification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetectionResult'
+components:
+  schemas:
+    Recipe:
+      type: object
+      properties:
+        title:
+          type: string
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        steps:
+          type: array
+          items:
+            type: string
+    Ingredient:
+      type: object
+      properties:
+        name:
+          type: string
+        quantity:
+          type: string
+        unit:
+          type: string
+    DetectionResult:
+      type: object
+      properties:
+        name:
+          type: string
+        confidence:
+          type: number
+        category:
+          type: string
+        description:
+          type: string
+        usage:
+          type: array
+          items:
+            type: string
+        cooking_tip:
+          type: string
+        needed_for_recipe:
+          type: boolean
+        recipe_quantity:
+          type: string
+        how_to_add:
+          type: string
+        requires_confirmation:
+          type: boolean
+        reasoning:
+          type: string

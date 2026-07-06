@@ -1,0 +1,55 @@
+# Smart Cooking Assistant - Architecture Specification
+version: "1.0.0"
+
+components:
+  frontend_client:
+    type: "Single-Page Web Application"
+    technologies: ["HTML5", "CSS3", "Vanilla JavaScript (ES6)"]
+    responsibilities:
+      - Serve the main UI dashboard layout.
+      - Stream video using the WebRTC Camera API.
+      - Draw snapshots onto a Canvas and encode to base64.
+      - Play step-by-step instructions via browser SpeechSynthesis.
+      - Manage local client state (active recipe, current step, checked ingredients, scale factor).
+      
+  backend_server:
+    type: "REST API Web Server"
+    technologies: ["Python 3", "Flask", "PyPDF"]
+    responsibilities:
+      - Serve static web assets to the client.
+      - Manage active recipe state across sessions.
+      - Extract and parse PDF text recipe files.
+      - Query Gemini API for vision and text processing.
+      - Fallback to simulated local databases when Gemini API keys are absent.
+
+  external_ai_service:
+    type: "Generative AI API"
+    provider: "Google Gemini API"
+    models:
+      text_processing: "gemini-2.5-flash"
+      vision_processing: "gemini-2.5-flash"
+    responsibilities:
+      - Structuring unstructured recipe text into clean JSON.
+      - Analyzing ingredient images, estimating confidence scores, and providing culinary descriptions.
+
+data_flows:
+  recipe_upload:
+    source: "frontend_client"
+    destination: "backend_server"
+    protocol: "HTTP POST /api/upload-recipe"
+    data_format: "Multipart File (PDF/TXT) or JSON raw text"
+    processing:
+      - Extract PDF characters via `pypdf`.
+      - Call Gemini (or parse locally) to output structured JSON: title, ingredients, steps.
+
+  ingredient_scan:
+    source: "frontend_client"
+    destination: "backend_server"
+    protocol: "HTTP POST /api/detect-ingredient"
+    data_format: "JSON containing base64 JPEG image"
+    processing:
+      - Decode base64 to image bytes.
+      - Send image to Gemini Vision (or query simulation DB).
+      - Cross-reference with the active recipe to check matching ingredients.
+      - Verify confidence threshold (Flag requires_confirmation if < 0.85).
+      - Return result: category, name, confidence, description, usage, needed_for_recipe, recipe_quantity, how_to_add, requires_confirmation, reasoning.

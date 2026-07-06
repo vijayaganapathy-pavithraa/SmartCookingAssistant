@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Cooking Assistant - Prototype</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="logo-container">
+            <span class="logo-icon">🔥</span>
+            <div>
+                <h1>Smart Cooking Assistant</h1>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.1rem;">AI-Powered Culinary Companion</p>
+            </div>
+        </div>
+        <div class="status-badge">
+            <span id="api-status-indicator" class="status-indicator"></span>
+            <span id="api-status-text">Checking API status...</span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <!-- Panel 1: Recipe Hub (Left) -->
+        <section class="recipe-panel glass-card">
+            <div class="panel-header">
+                <h2>📝 Recipe Hub</h2>
+            </div>
+            
+            <!-- Quick Sample Loaders -->
+            <div class="sample-recipes">
+                <p>Try a preloaded recipe:</p>
+                <div class="samples-grid" id="samples-container">
+                    <!-- Loaded dynamically -->
+                    <button class="btn-sample">Loading...</button>
+                </div>
+            </div>
+
+            <!-- Upload Custom Recipe -->
+            <div class="upload-area">
+                <span class="upload-icon">📂</span>
+                <p class="upload-text">Upload PDF Recipe</p>
+                <p class="upload-subtext">or click to choose (.pdf, .txt, .md)</p>
+                <input type="file" id="recipe-file-input" accept=".pdf,.txt,.md">
+            </div>
+
+            <!-- Active Recipe Ingredients Checkbox -->
+            <div class="recipe-meta">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); padding: 0.5rem; border-radius: 8px;">
+                    <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted);">Servings Scale:</span>
+                    <div style="display: flex; gap: 0.3rem;">
+                        <button class="btn-timer" id="btn-scale-05" style="margin:0; padding:0.25rem 0.4rem; font-size:0.75rem;">0.5x</button>
+                        <button class="btn-timer active" id="btn-scale-1x" style="margin:0; padding:0.25rem 0.4rem; font-size:0.75rem; background: var(--color-primary); color: #fff; border-color: var(--color-primary);">1x</button>
+                        <button class="btn-timer" id="btn-scale-2x" style="margin:0; padding:0.25rem 0.4rem; font-size:0.75rem;">2x</button>
+                    </div>
+                </div>
+                <div class="recipe-title" id="active-recipe-title">No Recipe Loaded</div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">Ingredients Checklist:</p>
+            </div>
+
+            <div class="scrollable">
+                <ul class="ingredients-list" id="recipe-ingredients-list">
+                    <li style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 2rem 0;">
+                        Upload a recipe or click a sample to see ingredients.
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Panel 2: Ingredient Scanner (Center) -->
+        <section class="camera-panel glass-card">
+            <div class="panel-header">
+                <h2>📷 Ingredient Scanner</h2>
+            </div>
+
+            <!-- Camera Viewport -->
+            <div class="camera-wrapper">
+                <div class="scan-line" id="camera-scan-line"></div>
+                <video id="camera-stream" autoplay playsinline muted></video>
+                <div id="camera-placeholder">
+                    <span class="placeholder-icon">🎥</span>
+                    <p style="font-weight: 600; color: #fff;">Camera Offline</p>
+                    <p style="font-size: 0.8rem;">Click 'Start Camera' to use your webcam, or upload an image file of an ingredient.</p>
+                </div>
+            </div>
+
+            <!-- Camera & Capture Controls -->
+            <div class="camera-controls">
+                <button id="btn-start-camera" class="btn btn-secondary">🟢 Start Camera</button>
+                <button id="btn-capture" class="btn" disabled>📸 Scan Ingredient</button>
+                <button id="btn-stop-camera" class="btn btn-secondary" style="display:none;">🛑 Stop</button>
+            </div>
+
+            <!-- Simulated Upload / Selection for Testing -->
+            <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 0.5rem;">
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">Or upload/select an ingredient for scanning:</p>
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                    <button class="btn btn-secondary" style="flex:1; padding: 0.5rem; font-size: 0.8rem;" id="btn-upload-trigger">
+                        📤 Upload Image
+                    </button>
+                    <input type="file" id="ingredient-image-input" accept="image/*" style="display:none;">
+                    
+                    <select id="simulated-ingredient-select" class="simulated-selector" style="flex:1; margin-bottom:0;">
+                        <option value="">-- Simulation Select --</option>
+                        <option value="tomato">🍅 Tomato</option>
+                        <option value="garlic">🧄 Garlic</option>
+                        <option value="onion">🧅 Onion</option>
+                        <option value="chili">🌶️ Chili Powder</option>
+                        <option value="salt">🧂 Salt</option>
+                        <option value="potato">🥔 Potato</option>
+                        <option value="unclear">❓ Unclear Herb (Low Conf)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Scanner Analysis Output -->
+            <div class="detection-result-card" id="detection-result-box">
+                <div class="result-header">
+                    <div class="result-name-block">
+                        <span class="result-category" id="detect-category">Vegetable</span>
+                        <h3 id="detect-name">Roma Tomato</h3>
+                    </div>
+                    <span class="confidence-score" id="detect-confidence">95% match</span>
+                </div>
+                <p class="result-description" id="detect-description">Short description...</p>
+                
+                <p style="font-size: 0.8rem; font-weight: 600; color: #fff; margin-bottom: 0.3rem;">Culinary Usage:</p>
+                <ul class="usage-list" id="detect-usage">
+                    <li>Usage point</li>
+                </ul>
+
+                <!-- Recipe Context / Quantities -->
+                <div class="recipe-match-block" id="recipe-match-block">
+                    <div class="match-status yes" id="match-status-label">✓ Needed for Recipe</div>
+                    <div class="match-amount" id="match-amount-label">Recipe requires: 2 Whole</div>
+                    <div class="match-add-instructions" id="match-add-instructions">How to add...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Panel 3: Step-by-Step Cooking Guide (Right) -->
+        <section class="guide-panel glass-card">
+            <div class="panel-header">
+                <h2>🍳 Cooking Guide</h2>
+                <div class="guide-header-controls">
+                    <button class="btn-icon" id="btn-tts-toggle" title="Read steps out loud">🔊</button>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="cooking-progress-bar">
+                <div class="cooking-progress-fill" id="guide-progress-bar"></div>
+            </div>
+
+            <!-- Guided Steps Wizard -->
+            <div class="step-card">
+                <div>
+                    <div class="step-number" id="guide-step-number">Step 1 of 5</div>
+                    <div class="step-text" id="guide-step-text">
+                        Please load or upload a recipe on the left to start your cooking session.
+                    </div>
+                    
+                    <div class="step-hints" id="guide-hints-box" style="display:none;">
+                        <h4>💡 Active Ingredient Details</h4>
+                        <p id="guide-hints-text">No active ingredient details available for this step.</p>
+                    </div>
+                </div>
+
+                <!-- Timer Container -->
+                <div class="timer-container" id="step-timer-container" style="display:none;">
+                    <div class="timer-info">
+                        <span class="timer-icon">⏳</span>
+                        <div>
+                            <div class="timer-label">Step Timer</div>
+                            <div class="timer-digits" id="timer-display">05:00</div>
+                        </div>
+                    </div>
+                    <div class="timer-controls">
+                        <button class="btn-timer" id="btn-timer-start">Start</button>
+                        <button class="btn-timer" id="btn-timer-pause" style="display:none;">Pause</button>
+                        <button class="btn-timer" id="btn-timer-reset">Reset</button>
+                    </div>
+                </div>
+
+                <!-- Navigation Controls -->
+                <div class="step-navigation">
+                    <button class="btn btn-secondary btn-step" id="btn-prev-step" disabled>← Back</button>
+                    <button class="btn btn-step" id="btn-next-step" disabled>Next →</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>Smart Cooking Assistant - Phase 1 Prototype. Made for post-grad youngsters learning to cook.</p>
+    </footer>
+
+    <!-- Hidden elements for canvas operations -->
+    <canvas id="hidden-canvas" class="hidden-canvas" width="640" height="480"></canvas>
+
+    <!-- Client-side script -->
+    <script src="app.js"></script>
+</body>
+</html>
